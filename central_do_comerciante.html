@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Central do Comerciante - Entregas Já</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; }
+        .container { max-width: 860px; margin: 25px auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h2 { color: #007bff; text-align: center; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 13px; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        .checkbox-retorno { display: flex; align-items: center; gap: 10px; background: #fff3cd; border: 1px solid #ffeeba; padding: 10px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; color: #856404; font-size: 13px; }
+        .checkbox-retorno input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; margin: 0; }
+        .badge-retorno { display: inline-block; background: #dc3545; color: white; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-top: 4px; }
+        .btn-acao { background-color: #007bff; color: white; padding: 12px; border: none; border-radius: 4px; font-size: 15px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 8px; }
+        .btn-acao:hover { background-color: #0056b3; }
+        .btn-verde { background-color: #28a745; }
+        .btn-verde:hover { background-color: #218838; }
+        .btn-historico { background-color: #343a40; color: white; padding: 8px 12px; border: none; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
+        .btn-historico:hover { background-color: #23272b; }
+        .error { color: red; text-align: center; margin-top: 10px; display: none; }
+        #painel-comercio { display: none; }
+        .btn-voltar { display: inline-block; margin-bottom: 15px; color: #007bff; text-decoration: none; font-weight: bold; }
+        .caixa-divida { background: #e7f3ff; border: 1px solid #b8daff; padding: 12px 15px; border-radius: 6px; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .valor-divida { font-size: 18px; font-weight: bold; color: #004085; }
+        #mapa-comercio { height: 320px; width: 100%; border-radius: 6px; border: 2px solid #343a40; margin-top: 10px; background: #1a1a1a; }
+        .grid-comercio { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 15px; }
+        .topo-pedidos { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .card-pedido { background: #f8f9fa; border: 1px solid #ddd; padding: 12px; border-radius: 6px; margin-top: 10px; }
+        .painel-historico { display: none; margin-top: 25px; border-top: 2px solid #dee2e6; padding-top: 20px; background: #fafafa; padding: 18px; border-radius: 8px; border: 1px solid #ddd; }
+        .grupo-data { margin-top: 14px; }
+        .titulo-data { background: #e9ecef; padding: 6px 10px; border-radius: 4px; font-weight: bold; color: #333; margin-bottom: 8px; }
+        .moto-pin { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); }
+        .moto-nome { background: rgba(0,0,0,0.85); color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: bold; white-space: nowrap; border: 1px solid #ffc107; margin-bottom: 2px; }
+        .moto-icone { font-size: 26px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.9)); }
+        @media (max-width: 700px) { .grid-comercio { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="btn-voltar">← Voltar ao Início</a>
+
+        <div id="tela-login" style="max-width: 400px; margin: 30px auto;">
+            <h2>Central do Comerciante 🏪</h2>
+            <div class="form-group">
+                <label>Utilizador:</label>
+                <input type="text" id="utilizador" value="lanchonete">
+            </div>
+            <div class="form-group">
+                <label>Palavra-passe:</label>
+                <input type="password" id="senha" value="123">
+            </div>
+            <button type="button" class="btn-acao" onclick="fazerLoginComercio()">Entrar</button>
+            <p id="msg-erro" class="error">Credenciais inválidas.</p>
+        </div>
+
+        <div id="painel-comercio">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 id="nome-comercio" style="margin: 0;">Comércio</h2>
+                <button type="button" onclick="window.location.reload()" style="background:#6c757d;color:white;border:none;padding:8px 12px;border-radius:4px;cursor:pointer;">Sair</button>
+            </div>
+
+            <div class="caixa-divida">
+                <div>
+                    <strong>💰 Valor fixo de R$ 1,00 por rota concluida:</strong>
+                </div>
+                <div id="valor-devido-comercio" class="valor-divida">R$ 0,00</div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <h3>🛰️ Motoboys Online</h3>
+                <div id="mapa-comercio"></div>
+            </div>
+
+            <div class="grid-comercio">
+                <div>
+                    <h3>📦 Solicitar Nova Entrega</h3>
+                    <div class="form-group">
+                        <label>Cliente:</label>
+                        <input type="text" id="cliente" placeholder="Nome do cliente">
+                    </div>
+                    <div class="form-group">
+                        <label>Endereço de Entrega:</label>
+                        <input type="text" id="endereco" placeholder="Rua, número, bairro">
+                    </div>
+                    <div class="form-group">
+                        <label>Descrição do Pedido:</label>
+                        <input type="text" id="descricao" placeholder="Ex: 2 X-Salada">
+                    </div>
+                    <div class="form-group">
+                        <label>Valor (R$):</label>
+                        <input type="text" id="valor" value="10,00">
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-retorno">
+                            <input type="checkbox" id="com-retorno">
+                            <span>💳 Levar maquininha de cartão (Com Retorno)</span>
+                        </label>
+                    </div>
+                    <button type="button" class="btn-acao btn-verde" onclick="criarPedido()">Chamar Motoboy</button>
+                </div>
+
+                <div>
+                    <div class="topo-pedidos">
+                        <h3 style="margin: 0;">📋 Últimos 4 Pedidos</h3>
+                        <button type="button" id="btn-toggle-historico" class="btn-historico" onclick="alternarHistorico()">📁 Pedidos por Data</button>
+                    </div>
+                    <div id="lista-pedidos">A carregar...</div>
+                </div>
+            </div>
+
+            <div id="painel-historico" class="painel-historico">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="margin: 0;">📅 Histórico de Pedidos por Data</h3>
+                    <button type="button" class="btn-historico" style="background:#dc3545;" onclick="alternarHistorico()">Fechar</button>
+                </div>
+                <div id="conteudo-historico">A carregar histórico...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let comercioAtual = null;
+        let intervaloComercio = null;
+        let mapaCom = null;
+        let marcadoresCom = {};
+        let enquadrouCom = false;
+        let historicoAberto = false;
+        let pedidosDoComercioCache = [];
+
+        function formatarMoeda(valor) {
+            return `R$ ${Number(valor || 0).toFixed(2).replace('.', ',')}`;
+        }
+
+        function criarIconeMoto(m) {
+            const ponto = m.online ? '🟢' : '🔴';
+            const borda = m.online ? '#28a745' : '#dc3545';
+            return L.divIcon({
+                className: '',
+                html: `<div class="moto-pin">
+                         <div class="moto-nome" style="border-color:${borda}">${ponto} ${m.nome}</div>
+                         <div class="moto-icone">🏍️</div>
+                       </div>`,
+                iconSize: [0, 0],
+                iconAnchor: [0, 0]
+            });
+        }
+
+        function inicializarMapaComercio() {
+            if (mapaCom) return;
+            mapaCom = L.map('mapa-comercio').setView([-26.1180, -48.6130], 15);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri'
+            }).addTo(mapaCom);
+        }
+
+        function atualizarMapaComercio(motoboys) {
+            if (!mapaCom) inicializarMapaComercio();
+            mapaCom.invalidateSize();
+
+            const idsAtuais = new Set();
+            const coords = [];
+
+            (motoboys || []).forEach(m => {
+                const lat = Number(m.lat);
+                const lng = Number(m.lng);
+                if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+                idsAtuais.add(m.id);
+                coords.push([lat, lng]);
+
+                const popup = `<b>${m.nome}</b><br>Estado: ${m.status}`;
+                const icone = criarIconeMoto(m);
+
+                if (marcadoresCom[m.id]) {
+                    marcadoresCom[m.id].setLatLng([lat, lng]).setIcon(icone).setPopupContent(popup);
+                } else {
+                    marcadoresCom[m.id] = L.marker([lat, lng], { icon: icone }).addTo(mapaCom).bindPopup(popup);
+                }
+            });
+
+            Object.keys(marcadoresCom).forEach(id => {
+                if (!idsAtuais.has(id)) {
+                    mapaCom.removeLayer(marcadoresCom[id]);
+                    delete marcadoresCom[id];
+                }
+            });
+
+            if (!enquadrouCom && coords.length > 0) {
+                if (coords.length === 1) {
+                    mapaCom.setView(coords[0], 16);
+                } else {
+                    mapaCom.fitBounds(coords, { padding: [40, 40] });
+                }
+                enquadrouCom = true;
+            }
+        }
+
+        function alternarHistorico() {
+            historicoAberto = !historicoAberto;
+            const painel = document.getElementById('painel-historico');
+            const btn = document.getElementById('btn-toggle-historico');
+            painel.style.display = historicoAberto ? 'block' : 'none';
+            btn.innerText = historicoAberto ? '🔼 Ocultar por Data' : '📁 Pedidos por Data';
+            if (historicoAberto) {
+                renderizarHistoricoPorData(pedidosDoComercioCache);
+            }
+        }
+
+        function renderizarCartaoPedido(p) {
+            const seloRetorno = p.com_retorno
+                ? `<div><span class="badge-retorno">🔄 COM RETORNO (Maquininha)</span></div>`
+                : '';
+            return `
+                <div class="card-pedido">
+                    <strong>#${p.id} - ${p.cliente}</strong> (R$ ${p.valor})
+                    ${seloRetorno}
+                    <small>${p.endereco_entrega}</small><br>
+                    <small style="color:#666;">${p.data || ''} ${p.hora || ''}</small><br>
+                    <strong>Status:</strong> ${p.status} ${p.motoboy ? `| 🏍️ ${p.motoboy}` : ''}
+                </div>
+            `;
+        }
+
+        function renderizarHistoricoPorData(pedidos) {
+            const container = document.getElementById('conteudo-historico');
+            if (!container) return;
+
+            const anteriores = (pedidos || []).slice(4);
+            if (anteriores.length === 0) {
+                container.innerHTML = '<p style="color:#777; margin-top:10px;">Não há pedidos além dos 4 últimos no momento.</p>';
+                return;
+            }
+
+            const grupos = {};
+            anteriores.forEach(p => {
+                const chaveData = p.data || 'Sem data';
+                if (!grupos[chaveData]) grupos[chaveData] = [];
+                grupos[chaveData].push(p);
+            });
+
+            container.innerHTML = Object.keys(grupos).map(data => `
+                <div class="grupo-data">
+                    <div class="titulo-data">📅 ${data} (${grupos[data].length})</div>
+                    ${grupos[data].map(renderizarCartaoPedido).join('')}
+                </div>
+            `).join('');
+        }
+
+        async function fazerLoginComercio() {
+            const user = document.getElementById('utilizador').value.trim();
+            const pass = document.getElementById('senha').value.trim();
+            const msgErro = document.getElementById('msg-erro');
+            msgErro.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/login/comercio', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ utilizador: user, senha: pass })
+                });
+                const data = await res.json();
+
+                if (res.ok && data.sucesso) {
+                    comercioAtual = data.comercio;
+                    document.getElementById('tela-login').style.display = 'none';
+                    document.getElementById('painel-comercio').style.display = 'block';
+                    document.getElementById('nome-comercio').innerText = `🏪 ${comercioAtual.nome}`;
+                    document.getElementById('valor-devido-comercio').innerText = formatarMoeda(comercioAtual.valor_devido);
+
+                    inicializarMapaComercio();
+                    atualizarDadosComercio();
+                    if (!intervaloComercio) {
+                        intervaloComercio = setInterval(atualizarDadosComercio, 2000);
+                    }
+                } else {
+                    msgErro.style.display = 'block';
+                }
+            } catch (e) {
+                console.error(e);
+                msgErro.style.display = 'block';
+            }
+        }
+
+        async function atualizarDadosComercio() {
+            try {
+                const [resMb, resPed, resCom] = await Promise.all([
+                    fetch('/api/motoboys/localizacoes'),
+                    fetch('/api/entregas'),
+                    fetch('/api/comercios/status')
+                ]);
+                const dataMb = await resMb.json();
+                const dataPed = await resPed.json();
+                const dataCom = await resCom.json();
+
+                const meuCom = (dataCom.comercios || []).find(c => c.id === comercioAtual.id || c.nome === comercioAtual.nome);
+                if (meuCom) {
+                    document.getElementById('valor-devido-comercio').innerText = formatarMoeda(meuCom.valor_devido);
+                }
+
+                atualizarMapaComercio(dataMb.motoboys || []);
+
+                const meusPedidos = (dataPed.pedidos || []).filter(p => p.comercio === comercioAtual.nome);
+                pedidosDoComercioCache = meusPedidos;
+
+                const div = document.getElementById('lista-pedidos');
+                const ultimosQuatro = meusPedidos.slice(0, 4);
+                if (ultimosQuatro.length === 0) {
+                    div.innerHTML = '<p style="color: #777;">Nenhum pedido criado ainda.</p>';
+                } else {
+                    div.innerHTML = ultimosQuatro.map(renderizarCartaoPedido).join('');
+                }
+
+                if (historicoAberto) {
+                    renderizarHistoricoPorData(meusPedidos);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function criarPedido() {
+            const cliente = document.getElementById('cliente').value.trim();
+            const endereco = document.getElementById('endereco').value.trim();
+            const descricao = document.getElementById('descricao').value.trim();
+            const valor = document.getElementById('valor').value.trim() || "10,00";
+            const comRetorno = document.getElementById('com-retorno').checked;
+
+            if (!cliente || !endereco || !descricao) {
+                alert("Preencha cliente, endereço e descrição do pedido.");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/entregas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        comercio: comercioAtual.nome,
+                        cliente,
+                        endereco_entrega: endereco,
+                        descricao,
+                        valor,
+                        com_retorno: comRetorno
+                    })
+                });
+
+                if (res.ok) {
+                    document.getElementById('cliente').value = '';
+                    document.getElementById('endereco').value = '';
+                    document.getElementById('descricao').value = '';
+                    document.getElementById('com-retorno').checked = false;
+                    atualizarDadosComercio();
+                } else {
+                    alert("Não foi possível criar o pedido.");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Erro ao comunicar com o servidor.");
+            }
+        }
+    </script>
+</body>
+</html>
