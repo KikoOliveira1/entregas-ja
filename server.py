@@ -302,6 +302,31 @@ async def api_atualizar_localizacao(request: Request):
         })
     return {"sucesso": True, "motoboys": list(motoboys_ativos.values())}
 
+
+@app.get("/api/zonas-quentes")
+def api_zonas_quentes():
+    contagem = {}
+    for p in pedidos_sistema:
+        lat = p.get("lat")
+        lng = p.get("lng")
+        if lat is None or lng is None:
+            # Se o pedido nao tiver GPS salvo, gera uma coordenada aproximada estavel pelo endereco
+            chave_txt = str(p.get("endereco_entrega") or p.get("comercio") or "centro").strip().lower()
+            h = sum(ord(c) * (i + 1) for i, c in enumerate(chave_txt))
+            lat = -26.1180 + ((h % 120) - 60) * 0.00025
+            lng = -48.6130 + (((h // 10) % 120) - 60) * 0.00025
+        else:
+            lat = float(lat)
+            lng = float(lng)
+
+        # Agrupa pontos proximos em blocos
+        chave = (round(lat, 3), round(lng, 3))
+        if chave not in contagem:
+            contagem[chave] = {"lat": chave[0], "lng": chave[1], "qtd": 0, "local": p.get("endereco_entrega", "Região")}
+        contagem[chave]["qtd"] += 1
+
+    return {"zonas": list(contagem.values())}
+
 @app.get("/api/motoboys/localizacoes")
 def api_listar_localizacoes_motoboys():
     return {"motoboys": list(motoboys_ativos.values())}

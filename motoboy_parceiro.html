@@ -85,6 +85,7 @@
         let intervaloEntregas = null;
         let mapaMb = null;
         let marcadorMb = null;
+        let camadaZonas = null;
 
         function formatarMoeda(valor) {
             return `R$ ${Number(valor || 0).toFixed(2).replace('.', ',')}`;
@@ -118,6 +119,33 @@
             mapaMb.invalidateSize();
             marcadorMb.setLatLng([latAtual, lngAtual]).setIcon(criarIconeProprio());
             mapaMb.setView([latAtual, lngAtual], 16);
+        }
+
+        
+        async function carregarZonasQuentes() {
+            if (!mapaMb) return;
+            try {
+                const res = await fetch('/api/zonas-quentes');
+                const data = await res.json();
+                if (!camadaZonas) {
+                    camadaZonas = L.layerGroup().addTo(mapaMb);
+                }
+                camadaZonas.clearLayers();
+                (data.zonas || []).forEach(z => {
+                    const qtd = Number(z.qtd || 1);
+                    const raio = Math.min(450, 120 + qtd * 45);
+                    const opacidade = Math.min(0.60, 0.22 + qtd * 0.08);
+                    L.circle([z.lat, z.lng], {
+                        color: '#dc3545',
+                        weight: 1,
+                        fillColor: '#ff0000',
+                        fillOpacity: opacidade,
+                        radius: raio
+                    }).bindPopup(`<b>🔥 Zona com pedidos</b><br>${qtd} pedido(s)`).addTo(camadaZonas);
+                });
+            } catch (e) {
+                console.error(e);
+            }
         }
 
         async function atualizarSaldoMotoboy() {
@@ -168,10 +196,12 @@
                     atualizarPosicaoMapaLocal();
                     await enviarLocalizacao(latAtual, lngAtual);
                     carregarEntregas();
+                    carregarZonasQuentes();
                     if (!intervaloEntregas) {
                         intervaloEntregas = setInterval(() => {
                             carregarEntregas();
                             atualizarSaldoMotoboy();
+                            carregarZonasQuentes();
                         }, 2000);
                     }
                 } else {
@@ -332,6 +362,7 @@
                 if (res.ok) {
                     carregarEntregas();
                     atualizarSaldoMotoboy();
+                            carregarZonasQuentes();
                 } else {
                     alert("Não foi possível concluir a entrega.");
                 }

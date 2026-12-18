@@ -70,10 +70,7 @@
                 <div id="valor-devido-comercio" class="valor-divida">R$ 0,00</div>
             </div>
 
-            <div style="margin-top: 20px;">
-                <h3>🛰️ Motoboys Online</h3>
-                <div id="mapa-comercio"></div>
-            </div>
+
 
             <div class="grid-comercio">
                 <div>
@@ -159,7 +156,7 @@
         }
 
         function atualizarMapaComercio(motoboys) {
-            if (!mapaCom) inicializarMapaComercio();
+            if (!mapaCom) // Mapa de motoboys removido para privacidade
             mapaCom.invalidateSize();
 
             const idsAtuais = new Set();
@@ -271,7 +268,7 @@
                     document.getElementById('nome-comercio').innerText = `🏪 ${comercioAtual.nome}`;
                     document.getElementById('valor-devido-comercio').innerText = formatarMoeda(comercioAtual.valor_devido);
 
-                    inicializarMapaComercio();
+                    // Mapa de motoboys removido para privacidade
                     atualizarDadosComercio();
                     if (!intervaloComercio) {
                         intervaloComercio = setInterval(atualizarDadosComercio, 2000);
@@ -288,7 +285,7 @@
         async function atualizarDadosComercio() {
             try {
                 const [resMb, resPed, resCom] = await Promise.all([
-                    fetch('/api/motoboys/localizacoes'),
+                    Promise.resolve({ json: () => ({ motoboys: [] }) }),
                     fetch('/api/entregas'),
                     fetch('/api/comercios/status')
                 ]);
@@ -301,7 +298,7 @@
                     document.getElementById('valor-devido-comercio').innerText = formatarMoeda(meuCom.valor_devido);
                 }
 
-                atualizarMapaComercio(dataMb.motoboys || []);
+                // Comerciante nao ve motoboys
 
                 const meusPedidos = (dataPed.pedidos || []).filter(p => p.comercio === comercioAtual.nome);
                 pedidosDoComercioCache = meusPedidos;
