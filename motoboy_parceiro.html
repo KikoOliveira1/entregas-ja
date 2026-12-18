@@ -373,16 +373,7 @@
         }
     </script>
 
-<div id="aba-mensagens-entregas-ja" style="margin: 16px 0; padding: 14px; border: 1px solid #444; border-radius: 10px; background: #181a1f; color: #f1f1f1; font-family: sans-serif;">
-  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-    <strong>💬 Mensagens e Ajuda</strong>
-    <div style="display: flex; gap: 6px;">
-      <button type="button" id="btn-chat-pedido" onclick="selecionarCanalChat('pedido')" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #666; background: #2b303a; color: #fff; cursor: pointer;">Comerciante (Pedido)</button>
-      <button type="button" id="btn-chat-admin" onclick="selecionarCanalChat('suporte')" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #666; background: #1c1f26; color: #fff; cursor: pointer;">Ajuda / Admin</button>
-    </div>
-  </div>
-
-  <div id="campo-pedido-chat" style="margin-bottom: 8px;">
+<div id="campo-pedido-chat" style="margin-bottom: 8px;">
     <label for="chat-pedido-id" style="font-size: 12px; color: #bbb;">ID do Pedido (ex: 1, 2, 10):</label>
     <input id="chat-pedido-id" type="text" placeholder="Digite o número do pedido" style="width: 100%; box-sizing: border-box; padding: 7px 9px; margin-top: 4px; border-radius: 6px; border: 1px solid #555; background: #111317; color: #fff;">
   </div>
@@ -397,11 +388,36 @@
   </div>
 </div>
 
+
+<div id="aba-mensagens-entregas-ja" style="margin-top: 18px; padding: 14px; border: 1px solid #444; border-radius: 10px; background: #181a1f; color: #f1f1f1; font-family: sans-serif; text-align: left;">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+    <strong>💬 Mensagens e Ajuda</strong>
+    <div style="display: flex; gap: 6px;">
+      <button type="button" id="btn-chat-pedido" onclick="selecionarCanalChat('pedido')" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #666; background: #2b303a; color: #fff; cursor: pointer;">Comerciante (Pedido)</button>
+      <button type="button" id="btn-chat-admin" onclick="selecionarCanalChat('suporte')" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #666; background: #1c1f26; color: #fff; cursor: pointer;">Ajuda / Admin</button>
+    </div>
+  </div>
+
+  <div id="campo-pedido-chat" style="margin-bottom: 8px;">
+    <label for="chat-pedido-id" style="font-size: 12px; color: #bbb;">ID do Pedido (ex: 1, 2, 10):</label>
+    <input id="chat-pedido-id" type="text" placeholder="Digite o número do pedido" style="width: 100%; box-sizing: border-box; padding: 7px 9px; margin-top: 4px; border-radius: 6px; border: 1px solid #555; background: #111317; color: #fff;">
+  </div>
+
+  <div id="lista-mensagens-chat" style="height: 160px; overflow-y: auto; padding: 8px; border-radius: 6px; border: 1px solid #333; background: #111317; margin-bottom: 8px; font-size: 13px;">
+    <div style="color: #888;">Nenhuma mensagem ainda.</div>
+  </div>
+
+  <div style="display: flex; gap: 8px;">
+    <input id="input-texto-chat" type="text" placeholder="Digite sua mensagem..." onkeydown="if(event.key==='Enter') enviarMensagemChat()" style="flex: 1; padding: 8px 10px; border-radius: 6px; border: 1px solid #555; background: #111317; color: #fff;">
+    <button type="button" onclick="enviarMensagemChat()" style="padding: 8px 14px; border-radius: 6px; border: none; background: #d92b2b; color: #fff; font-weight: bold; cursor: pointer;">Enviar</button>
+  </div>
+</div>
+
 <script>
 let canalChatAtual = 'pedido';
 
 function nomeMotoboyChat() {
-  const el = document.querySelector('[data-motoboy-nome], #nome-motoboy, #motoboy-nome');
+  const el = document.querySelector('[data-motoboy-nome], #nome-motoboy, #motoboy-nome, input[name="usuario"], #usuario');
   return (el && (el.value || el.textContent || '').trim()) || 'Motoboy';
 }
 
@@ -422,6 +438,7 @@ async function carregarMensagensChat() {
 
   try {
     const res = await fetch(url);
+    if (!res.ok) return;
     const data = await res.json();
     const box = document.getElementById('lista-mensagens-chat');
     const msgs = data.mensagens || [];
@@ -436,9 +453,7 @@ async function carregarMensagensChat() {
       return `<div style="margin-bottom: 6px; padding: 6px 8px; border-radius: 6px; background: #1d2028;"><b>${autorLimpo}:</b> ${textoLimpo}</div>`;
     }).join('');
     box.scrollTop = box.scrollHeight;
-  } catch (e) {
-    console.error(e);
-  }
+  } catch (e) {}
 }
 
 async function enviarMensagemChat() {
@@ -452,28 +467,27 @@ async function enviarMensagemChat() {
     return;
   }
 
-  const payload = {
-    canal: canalChatAtual,
-    pedido_id: pedidoId,
-    remetente: nomeMotoboyChat(),
-    papel: 'motoboy',
-    destinatario: canalChatAtual === 'suporte' ? 'admin' : 'comerciante',
-    texto
-  };
-
-  const res = await fetch('/api/mensagens', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-
-  if (res.ok) {
-    input.value = '';
-    carregarMensagensChat();
-  }
+  try {
+    const res = await fetch('/api/mensagens', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        canal: canalChatAtual,
+        pedido_id: pedidoId,
+        remetente: nomeMotoboyChat(),
+        papel: 'motoboy',
+        destinatario: canalChatAtual === 'suporte' ? 'admin' : 'comerciante',
+        texto
+      })
+    });
+    if (res.ok) {
+      input.value = '';
+      carregarMensagensChat();
+    }
+  } catch (e) {}
 }
 
-setInterval(carregarMensagensChat, 4000);
+setInterval(carregarMensagensChat, 5000);
 carregarMensagensChat();
 </script>
 
