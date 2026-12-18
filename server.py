@@ -28,39 +28,6 @@ def listar_mensagens(canal: str = "suporte", pedido_id: str = "", usuario: str =
             ]
         return {"mensagens": filtradas[-100:]}
 
-@app.post("/api/mensagens")
-async def enviar_mensagem(request):
-    global mensagens_contador
-    try:
-        dados = await request.json()
-    except Exception:
-        dados = {}
-
-    texto = str(dados.get("texto", "")).strip()
-    if not texto:
-        return {"ok": False, "erro": "Mensagem vazia"}
-
-    canal = str(dados.get("canal", "suporte")).strip().lower()
-    remetente = str(dados.get("remetente", "motoboy")).strip()
-    papel = str(dados.get("papel", "motoboy")).strip().lower()
-    destinatario = str(dados.get("destinatario", "admin" if canal == "suporte" else "comerciante")).strip()
-    pedido_id = str(dados.get("pedido_id", "")).strip()
-
-    with trava_mensagens:
-        item = {
-            "id": mensagens_contador,
-            "canal": canal,
-            "pedido_id": pedido_id,
-            "remetente": remetente,
-            "papel": papel,
-            "destinatario": destinatario,
-            "texto": texto,
-        }
-        mensagens_contador += 1
-        mensagens_sistema.append(item)
-
-    return {"ok": True, "mensagem": item}
-
 
 app = FastAPI()
 
@@ -472,39 +439,6 @@ def listar_mensagens(canal: str = "suporte", pedido_id: str = "", usuario: str =
                 )
             ]
         return {"mensagens": filtradas[-100:]}
-
-@app.post("/api/mensagens")
-async def enviar_mensagem(request):
-    global mensagens_contador
-    try:
-        dados = await request.json()
-    except Exception:
-        dados = {}
-
-    texto = str(dados.get("texto", "")).strip()
-    if not texto:
-        return {"ok": False, "erro": "Mensagem vazia"}
-
-    canal = str(dados.get("canal", "suporte")).strip().lower()
-    remetente = str(dados.get("remetente", "motoboy")).strip()
-    papel = str(dados.get("papel", "motoboy")).strip().lower()
-    destinatario = str(dados.get("destinatario", "admin" if canal == "suporte" else "comerciante")).strip()
-    pedido_id = str(dados.get("pedido_id", "")).strip()
-
-    with trava_mensagens:
-        item = {
-            "id": mensagens_contador,
-            "canal": canal,
-            "pedido_id": pedido_id,
-            "remetente": remetente,
-            "papel": papel,
-            "destinatario": destinatario,
-            "texto": texto,
-        }
-        mensagens_contador += 1
-        mensagens_sistema.append(item)
-
-    return {"ok": True, "mensagem": item}
 
 mensagens_sistema = []
 mensagens_contador = 1
