@@ -1,8 +1,11 @@
+import threading
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 import uvicorn
 import os
 from datetime import datetime
+
+trava_pedidos = threading.Lock()
 
 app = FastAPI()
 
@@ -205,7 +208,8 @@ def api_listar_entregas():
 
 @app.post("/api/entregas/aceitar")
 async def api_aceitar_entrega(request: Request):
-    try:
+    with trava_pedidos:
+        try:
         dados = await request.json()
     except:
         dados = {}
