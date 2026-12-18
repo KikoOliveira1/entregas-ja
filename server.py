@@ -210,9 +210,9 @@ def api_listar_entregas():
 async def api_aceitar_entrega(request: Request):
     with trava_pedidos:
         try:
-        dados = await request.json()
-    except:
-        dados = {}
+            dados = await request.json()
+        except:
+            dados = {}
 
     pedido_id = dados.get("pedido_id") or dados.get("id")
     motoboy_id = dados.get("motoboy_id") or dados.get("motoboy_nome") or "motoboy"
