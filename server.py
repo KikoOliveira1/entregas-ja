@@ -65,76 +65,6 @@ async def enviar_mensagem(request):
 
 app = FastAPI()
 
-mensagens_sistema = []
-mensagens_contador = 1
-trava_mensagens = threading.Lock()
-
-
-
-TAXA_COMERCIO_ROTA = 1.00
-TAXA_MOTOBOY_ROTA = 0.50
-
-admin_config = {
-    "utilizador": "admin",
-    "senha": "123",
-    "nome": "Administrador Geral"
-}
-
-motoboys_ativos = {
-    "motoboy": {
-        "id": "motoboy",
-        "nome": "Marquinhos",
-        "senha": "123",
-        "lat": -26.1180,
-        "lng": -48.6130,
-        "status": "Offline",
-        "online": False,
-        "telefone": "(47) 99999-1111",
-        "placa": "ABC-1234",
-        "marca": "Honda",
-        "modelo": "CG 160",
-        "valor_devido": 0.0
-    }
-}
-
-comercios_ativos = {
-    "lanchonete": {
-        "id": "lanchonete",
-        "nome": "Lanchonete Central",
-        "senha": "123",
-        "endereco": "Av. Principal, 100",
-        "telefone": "(47) 88888-2222",
-        "valor_devido": 0.0
-    }
-}
-
-pedidos_sistema = []
-logs_eventos = [
-    {"hora": datetime.now().strftime("%H:%M:%S"), "msg": "Sistema Entregas Já iniciado."}
-]
-
-def _encontrar_chave_motoboy(identificador: str):
-    alvo = str(identificador or "").strip().lower()
-    if not alvo:
-        return None
-    if alvo in motoboys_ativos:
-        return alvo
-    for k, mb in motoboys_ativos.items():
-        if str(mb.get("id", "")).lower() == alvo or str(mb.get("nome", "")).lower() == alvo:
-            return k
-    return None
-
-def _encontrar_chave_comercio(identificador: str):
-    alvo = str(identificador or "").strip().lower()
-    if not alvo:
-        return None
-    if alvo in comercios_ativos:
-        return alvo
-    for k, com in comercios_ativos.items():
-        if str(com.get("id", "")).lower() == alvo or str(com.get("nome", "")).lower() == alvo:
-            return k
-    return None
-
 @app.get("/", response_class=HTMLResponse)
 def ler_index():
     if os.path.exists("index.html"):
@@ -523,3 +453,61 @@ async def alterar_valor_devido_comercio(request: Request):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8000))
     uvicorn.run("server:app", host="0.0.0.0", port=port)
+
+
+mensagens_sistema = []
+mensagens_contador = 1
+trava_mensagens = threading.Lock()
+
+@app.get("/api/mensagens")
+def listar_mensagens(canal: str = "suporte", pedido_id: str = "", usuario: str = ""):
+    with trava_mensagens:
+        if canal == "pedido":
+            filtradas = [
+                m for m in mensagens_sistema
+                if m.get("canal") == "pedido" and str(m.get("pedido_id", "")) == str(pedido_id)
+            ]
+        else:
+            filtradas = [
+                m for m in mensagens_sistema
+                if m.get("canal") == "suporte" and (
+                    not usuario
+                    or str(m.get("remetente", "")).lower() == str(usuario).lower()
+                    or str(m.get("destinatario", "")).lower() == str(usuario).lower()
+                    or str(m.get("destinatario", "")).lower() == "admin"
+                )
+            ]
+        return {"mensagens": filtradas[-100:]}
+
+@app.post("/api/mensagens")
+async def enviar_mensagem(request):
+    global mensagens_contador
+    try:
+        dados = await request.json()
+    except Exception:
+        dados = {}
+
+    texto = str(dados.get("texto", "")).strip()
+    if not texto:
+        return {"ok": False, "erro": "Mensagem vazia"}
+
+    canal = str(dados.get("canal", "suporte")).strip().lower()
+    remetente = str(dados.get("remetente", "motoboy")).strip()
+    papel = str(dados.get("papel", "motoboy")).strip().lower()
+    destinatario = str(dados.get("destinatario", "admin" if canal == "suporte" else "comerciante")).strip()
+    pedido_id = str(dados.get("pedido_id", "")).strip()
+
+    with trava_mensagens:
+        item = {
+            "id": mensagens_contador,
+            "canal": canal,
+            "pedido_id": pedido_id,
+            "remetente": remetente,
+            "papel": papel,
+            "destinatario": destinatario,
+            "texto": texto,
+        }
+        mensagens_contador += 1
+        mensagens_sistema.append(item)
+
+    return {"ok": True, "mensagem": item}
