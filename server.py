@@ -8,9 +8,6 @@ from datetime import datetime
 trava_pedidos = threading.Lock()
 
 
-mensagens_sistema = []
-mensagens_contador = 1
-trava_mensagens = threading.Lock()
 
 @app.get("/api/mensagens")
 def listar_mensagens(canal: str = "suporte", pedido_id: str = "", usuario: str = ""):
@@ -67,6 +64,12 @@ async def enviar_mensagem(request):
 
 
 app = FastAPI()
+
+mensagens_sistema = []
+mensagens_contador = 1
+trava_mensagens = threading.Lock()
+
+
 
 TAXA_COMERCIO_ROTA = 1.00
 TAXA_MOTOBOY_ROTA = 0.50
